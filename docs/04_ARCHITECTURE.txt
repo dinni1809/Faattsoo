@@ -1,0 +1,291 @@
+================================================================================
+  FAATTSOO — SYSTEM ARCHITECTURE DOCUMENT
+  Version: 1.0.0 | Status: Final | Date: April 2025
+================================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  1. HIGH-LEVEL ARCHITECTURE DIAGRAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌──────────────────────────────────────────────────────────────────┐
+  │                        BROWSER / CLIENT                         │
+  │  Public Visitor   |   Restaurant Operator   |   Admin User      │
+  └─────────────────────────────┬────────────────────────────────────┘
+                                │ HTTPS
+                                ▼
+  ┌──────────────────────────────────────────────────────────────────┐
+  │                      VERCEL (Edge Network)                      │
+  │                                                                  │
+  │  ┌────────────────────────────────────────────────────────────┐  │
+  │  │               NEXT.JS APP (App Router)                     │  │
+  │  │                                                            │  │
+  │  │  ┌──────────────────┐   ┌───────────────────────────────┐  │  │
+  │  │  │   REACT PAGES    │   │   API ROUTES (Serverless)     │  │  │
+  │  │  │                  │   │                               │  │  │
+  │  │  │  / Homepage      │   │  /api/restaurants             │  │  │
+  │  │  │  /restaurant/[id]│   │  /api/admin/restaurants       │  │  │
+  │  │  │  /admin          │   │  /api/menu                    │  │  │
+  │  │  │  /dashboard      │   │  /api/reviews                 │  │  │
+  │  │  │  /login          │   │  /api/daily-stats             │  │  │
+  │  │  │                  │   │  /api/prediction              │  │  │
+  │  │  │                  │   │  /api/auth/login              │  │  │
+  │  │  │                  │   │  /api/auth/logout             │  │  │
+  │  │  └──────────────────┘   └───────────────┬───────────────┘  │  │
+  │  │                                         │                  │  │
+  │  │  ┌──────────────────────────────────┐   │                  │  │
+  │  │  │         MIDDLEWARE               │   │                  │  │
+  │  │  │  verifyToken | isAdmin           │   │                  │  │
+  │  │  │  isRestaurant                    │   │                  │  │
+  │  │  └──────────────────────────────────┘   │                  │  │
+  │  └──────────────────────────────────────────┘                  │
+  └───────────────────────────────┬──────────────────────────────────┘
+                                  │
+                   ┌──────────────┴──────────────┐
+                   │                             │
+                   ▼                             ▼
+  ┌────────────────────────────┐   ┌─────────────────────────────┐
+  │     MONGODB ATLAS          │   │   FASTAPI ML SERVICE        │
+  │     (Cloud Database)       │   │   (Render — Always On)      │
+  │                            │   │                             │
+  │  Collections:              │   │  POST /predict              │
+  │  • restaurants             │   │  GET  /health               │
+  │  • menu                    │   │                             │
+  │  • reviews                 │   │  Model: LinearRegression     │
+  │  • daily_stats             │   │  Framework: scikit-learn     │
+  │  • users                   │   │  Language: Python 3.11      │
+  │                            │   │                             │
+  └────────────────────────────┘   └─────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  2. NEXT.JS INTERNAL ARCHITECTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Router Type     : App Router (Next.js 14+)
+  Rendering       : SSR for public pages, CSR for dashboard/admin
+  API Layer       : Serverless functions via /app/api
+
+  RENDERING STRATEGY PER ROUTE
+  ─────────────────────────────
+  Route                    | Strategy | Reason
+  ──────────────────────────────────────────────────────────────
+  /                        | SSR      | SEO, fresh restaurant data
+  /restaurant/[id]         | SSR      | SEO, restaurant detail indexing
+  /login                   | SSR      | Simple, no auth complexity
+  /admin                   | CSR      | Dynamic CRUD, no SEO needed
+  /dashboard               | CSR      | Auth-gated, real-time data
+  ──────────────────────────────────────────────────────────────
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  3. FOLDER STRUCTURE (COMPLETE)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  faattsoo/
+  │
+  ├── app/                              ← Next.js App Router
+  │   ├── page.tsx                      ← Homepage (SSR)
+  │   ├── layout.tsx                    ← Root layout (fonts, global styles)
+  │   ├── loading.tsx                   ← Global loading UI
+  │   ├── not-found.tsx                 ← 404 page
+  │   │
+  │   ├── restaurant/
+  │   │   └── [id]/
+  │   │       └── page.tsx              ← Restaurant detail (SSR)
+  │   │
+  │   ├── login/
+  │   │   └── page.tsx                  ← Login form
+  │   │
+  │   ├── admin/
+  │   │   ├── page.tsx                  ← Admin panel (protected, CSR)
+  │   │   └── loading.tsx
+  │   │
+  │   ├── dashboard/
+  │   │   ├── page.tsx                  ← Restaurant dashboard (protected, CSR)
+  │   │   └── loading.tsx
+  │   │
+  │   └── api/
+  │       ├── auth/
+  │       │   ├── login/route.ts        ← POST login
+  │       │   └── logout/route.ts       ← POST logout
+  │       │
+  │       ├── restaurants/
+  │       │   ├── route.ts              ← GET list + filters
+  │       │   └── [id]/route.ts         ← GET single restaurant bundle
+  │       │
+  │       ├── admin/
+  │       │   └── restaurants/
+  │       │       ├── route.ts          ← POST create (admin)
+  │       │       └── [id]/route.ts     ← PUT update, DELETE cascade (admin)
+  │       │
+  │       ├── menu/
+  │       │   ├── route.ts              ← POST add item (admin)
+  │       │   └── [id]/route.ts         ← PUT update, DELETE item (admin)
+  │       │
+  │       ├── reviews/
+  │       │   └── route.ts              ← POST upsert review (admin)
+  │       │
+  │       ├── daily-stats/
+  │       │   ├── route.ts              ← POST submit stats (restaurant)
+  │       │   └── [restaurantId]/route.ts ← GET last N days
+  │       │
+  │       └── prediction/
+  │           └── route.ts              ← POST proxy to FastAPI
+  │
+  ├── components/
+  │   ├── ui/
+  │   │   ├── RestaurantCard.tsx
+  │   │   ├── VerifiedBadge.tsx
+  │   │   ├── FilterPanel.tsx
+  │   │   ├── SpiceIndicator.tsx
+  │   │   ├── RatingDisplay.tsx
+  │   │   ├── Toast.tsx
+  │   │   └── ConfirmModal.tsx
+  │   │
+  │   ├── charts/
+  │   │   └── CustomerChart.tsx         ← Recharts line chart
+  │   │
+  │   ├── forms/
+  │   │   ├── DailyStatsForm.tsx
+  │   │   ├── RestaurantForm.tsx
+  │   │   ├── MenuItemForm.tsx
+  │   │   └── ReviewForm.tsx
+  │   │
+  │   └── layout/
+  │       ├── Navbar.tsx
+  │       ├── AdminSidebar.tsx
+  │       └── DashboardSidebar.tsx
+  │
+  ├── models/                           ← Mongoose schemas
+  │   ├── Restaurant.ts
+  │   ├── Menu.ts
+  │   ├── Review.ts
+  │   ├── DailyStats.ts
+  │   └── User.ts
+  │
+  ├── lib/
+  │   ├── db.ts                         ← MongoDB Atlas connection (singleton)
+  │   ├── jwt.ts                        ← JWT sign, verify, decode
+  │   └── middleware.ts                 ← verifyToken, isAdmin, isRestaurant
+  │
+  ├── hooks/
+  │   ├── useRestaurants.ts             ← Fetch + filter restaurants
+  │   ├── useDailyStats.ts              ← Fetch dashboard stats
+  │   └── usePrediction.ts             ← Trigger + manage prediction state
+  │
+  ├── utils/
+  │   ├── constants.ts                  ← Spice levels, price ranges, cuisines
+  │   ├── validators.ts                 ← Form validation helpers
+  │   └── formatters.ts                 ← Date, currency, rating formatters
+  │
+  ├── middleware.ts                     ← Next.js route middleware
+  │
+  ├── ml-service/                       ← FastAPI ML microservice
+  │   ├── main.py                       ← FastAPI app entry
+  │   ├── model.py                      ← LinearRegression model logic
+  │   ├── features.py                   ← Feature extraction helpers
+  │   ├── requirements.txt
+  │   └── Dockerfile
+  │
+  ├── .env.local                        ← Local secrets (not committed)
+  ├── .env.example                      ← Template for required env vars
+  ├── tailwind.config.ts
+  ├── next.config.ts
+  └── package.json
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  4. MIDDLEWARE ARCHITECTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Incoming Request
+         │
+         ▼
+  middleware.ts (Next.js edge middleware)
+         │
+         ├── Is route /admin/* or /dashboard/* ?
+         │         │
+         │        YES
+         │         ▼
+         │   Read JWT from HTTP-only cookie
+         │         │
+         │         ├── No cookie / invalid token → redirect /login
+         │         │
+         │         └── Valid token → decode { role }
+         │                   │
+         │                   ├── /admin/*  AND role !== "admin"     → 403
+         │                   ├── /dashboard/* AND role !== "restaurant" → 403
+         │                   └── Correct role → allow request
+         │
+         └── Public route (no auth) → allow request
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  5. ML SERVICE ARCHITECTURE (FastAPI)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ml-service/
+  │
+  ├── main.py
+  │   POST /predict   → accepts { features: [f1, f2, f3, f4] }
+  │   GET  /health    → returns { status: "ok" }
+  │
+  ├── model.py
+  │   LinearRegression from scikit-learn
+  │   Trained on historical daily_stats data
+  │   model.predict([feature_vector]) → int
+  │
+  ├── features.py
+  │   Feature construction logic:
+  │     f1 = prev_day_customers
+  │     f2 = same_weekday_last_week_customers
+  │     f3 = is_holiday (0 or 1)
+  │     f4 = is_event_nearby (0 or 1)
+  │
+  └── Peak Time Rule:
+      if prediction > threshold (default 100):
+        peak_time = "12PM–3PM (Lunch Rush)"
+      else:
+        peak_time = "7PM–9PM (Evening Dinner)"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  6. SECURITY ARCHITECTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Authentication   : JWT (jsonwebtoken library)
+  Token payload    : { userId, role, iat, exp }
+  Token expiry     : 7 days
+  Cookie flags     : HttpOnly=true, Secure=true, SameSite=Strict
+  Password hashing : bcrypt, 10 salt rounds minimum
+  API protection   : Server-side middleware (never frontend-only)
+  CORS             : Restricted to NEXT_PUBLIC_APP_URL
+  Environment vars : All secrets in .env, never in source code
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  7. DEPLOYMENT ARCHITECTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Service          | Platform       | Tier / Config
+  ─────────────────────────────────────────────────────────────────────
+  Next.js App      | Vercel         | Auto-deploy from main branch
+  Database         | MongoDB Atlas  | M0 Free (MVP) → M10 (Scale)
+  ML Service       | Render         | Always-on free tier
+  ─────────────────────────────────────────────────────────────────────
+
+  CI/CD Flow:
+  Push to main branch
+       │
+       ▼
+  Vercel auto-detects Next.js
+       │
+       ▼
+  Build + deploy (< 2 min typically)
+       │
+       ▼
+  Production URL live
+
+  Environment Variables Required on Vercel:
+  MONGODB_URI         ← Atlas connection string
+  JWT_SECRET          ← Secret key (min 32 chars)
+  FASTAPI_URL         ← Render service URL
+  NEXT_PUBLIC_APP_URL ← Production domain
+
+================================================================================
+  END OF ARCHITECTURE DOCUMENT
+================================================================================

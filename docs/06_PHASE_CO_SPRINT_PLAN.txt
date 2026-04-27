@@ -1,0 +1,573 @@
+================================================================================
+  FAATTSOO — PHASE CO (SPRINT EXECUTION PLAN)
+  Version: 1.0.0 | Status: Final | Date: April 2025
+================================================================================
+
+  Total Duration  : ~14–16 days (2 working weeks + buffer)
+  Methodology     : Backend-first → Frontend → Integration → Deploy
+  Principle       : Mobile-first UI, iterative feature locking per sprint
+  Deployment      : Vercel (Next.js) + MongoDB Atlas + Render (FastAPI)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SPRINT OVERVIEW MAP
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Sprint  | Name                        | Days     | Owner
+  ─────────────────────────────────────────────────────────────────────
+  SP-0    | Environment + Architecture  | Day 1    | All
+  SP-1    | Database + Models           | Day 2    | Backend
+  SP-2    | Auth System                 | Day 3    | Backend
+  SP-3    | Admin Backend               | Day 4–5  | Backend
+  SP-4    | Public Website (Homepage)   | Day 5–7  | Frontend
+  SP-5    | Restaurant Detail Page      | Day 7–8  | Frontend
+  SP-6    | Restaurant Dashboard        | Day 8–10 | Fullstack
+  SP-7    | ML Integration              | Day 10–12| ML + Backend
+  SP-8    | Analytics + UI Polish       | Day 12–13| Frontend
+  SP-9    | Testing + Deployment        | Day 13–16| All
+  ─────────────────────────────────────────────────────────────────────
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SP-0 | ENVIRONMENT + ARCHITECTURE SETUP
+  Day 1 | All team members
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GOAL: Every developer has a working local environment with all services connected.
+
+  TASKS:
+  ─────
+  [✓] Initialize Next.js project
+      npx create-next-app@latest faattsoo --typescript --tailwind --app
+
+  [✓] Create full folder structure
+      /app, /components, /models, /lib, /hooks, /utils, /ml-service
+
+  [✓] Configure Tailwind with custom colour palette
+      tailwind.config.ts → extend.colors with brand palette
+
+  [✓] Set up .env.local with placeholder values
+      MONGODB_URI, JWT_SECRET, FASTAPI_URL, NEXT_PUBLIC_APP_URL
+
+  [✓] Create MongoDB Atlas cluster
+      - Free tier (M0) for MVP
+      - Whitelist 0.0.0.0/0 for development
+      - Copy connection string to .env.local
+
+  [✓] Create /lib/db.ts — MongoDB singleton connection
+
+  [✓] Initialize FastAPI project in /ml-service
+      - main.py with dummy /predict endpoint (returns hardcoded data)
+      - requirements.txt: fastapi, uvicorn, scikit-learn, pymongo
+
+  [✓] Run both services locally and confirm connection
+
+  DELIVERABLES:
+  ─────────────
+  [✓] npm run dev shows Next.js homepage (blank is fine)
+  [✓] MongoDB Atlas connection string works
+  [✓] FastAPI /predict returns dummy JSON
+  [✓] .env.example committed (no real secrets)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SP-1 | DATABASE + MODELS (CORE FOUNDATION)
+  Day 2 | Backend Lead
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GOAL: All Mongoose schemas match PRD exactly, with correct indexes.
+
+  TASKS:
+  ─────
+  [✓] /models/Restaurant.ts
+      Fields: name, area, cuisine, price_range, faattsoo_rating,
+              banner_image_url, created_at
+      Indexes: area (asc), cuisine (asc), faattsoo_rating (desc)
+      Compound: { area, cuisine, faattsoo_rating }
+
+  [✓] /models/Menu.ts
+      Fields: restaurant_id (FK), name, description, price,
+              category, spice_level
+      Indexes: restaurant_id, spice_level
+      Compound: { restaurant_id, spice_level }
+
+  [✓] /models/Review.ts
+      Fields: restaurant_id (FK), body, verified, updated_at
+      Index: restaurant_id — UNIQUE
+      Validator: body min length 100
+
+  [✓] /models/DailyStats.ts
+      Fields: restaurant_id (FK), date, customers, revenue,
+              event_nearby, holiday
+      Compound Unique Index: { restaurant_id, date }
+
+  [✓] /models/User.ts
+      Fields: email, password, role, restaurant_id (optional), created_at
+      Index: email — UNIQUE
+      Enum: role in ["admin", "restaurant"]
+
+  [✓] Seed script: seed.ts
+      - 1 admin user (bcrypt hash)
+      - 3 sample restaurants
+      - Menu items for each
+      - 1 review per restaurant
+      - 7 days of daily_stats for each
+
+  DELIVERABLES:
+  ─────────────
+  [✓] All 5 models created and importable
+  [✓] Indexes created on Atlas
+  [✓] Seed script runs without errors
+  [✓] Data visible in MongoDB Atlas Data Explorer
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SP-2 | AUTH SYSTEM (SECURITY BASE)
+  Day 3 | Backend Lead
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GOAL: Secure JWT-based login working for both admin and restaurant roles.
+
+  TASKS:
+  ─────
+  [✓] /lib/jwt.ts
+      - signToken({ userId, role }) → JWT string
+      - verifyToken(token) → decoded payload or null
+      - JWT_SECRET from env, 7-day expiry
+
+  [✓] /app/api/auth/login/route.ts
+      - POST handler
+      - Find user by email
+      - bcrypt.compare(password, hash)
+      - On match: signToken, set HTTP-only cookie, return { role }
+      - On fail: 401 Unauthorized
+
+  [✓] /app/api/auth/logout/route.ts
+      - POST handler
+      - Clear JWT cookie
+      - Return 200
+
+  [✓] /middleware.ts (Next.js edge middleware)
+      - Protect: /admin/*, /dashboard/*
+      - Read cookie, verify JWT
+      - Check role match for route
+      - Redirect /login if invalid
+
+  [✓] /lib/middleware.ts (API helper functions)
+      - withAuth(handler) → verifies token from cookie
+      - withAdmin(handler) → verifyToken + role check "admin"
+      - withRestaurant(handler) → verifyToken + role check "restaurant"
+
+  [✓] /app/login/page.tsx — basic login form (functional, unstyled OK at this stage)
+
+  DELIVERABLES:
+  ─────────────
+  [✓] Admin can log in and access /admin
+  [✓] Restaurant user can log in and access /dashboard
+  [✓] Accessing /admin as restaurant → 403
+  [✓] Accessing /admin/dashboard without login → redirect /login
+  [✓] Logout clears session
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SP-3 | ADMIN BACKEND (FULL CONTROL SYSTEM)
+  Day 4–5 | Backend Lead
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GOAL: Admin can manage all entities via API. All routes protected by withAdmin.
+
+  TASKS:
+  ─────
+  [✓] /app/api/admin/restaurants/route.ts
+      POST → create restaurant (validate all required fields)
+
+  [✓] /app/api/admin/restaurants/[id]/route.ts
+      PUT    → update restaurant (partial update)
+      DELETE → cascade delete (menu + reviews + daily_stats + restaurant)
+               wrap in try/catch; use Promise.all for parallel deletes
+
+  [✓] /app/api/menu/route.ts
+      POST → add single or array of menu items (bulk-add support)
+
+  [✓] /app/api/menu/[id]/route.ts
+      PUT    → update menu item
+      DELETE → delete menu item
+
+  [✓] /app/api/reviews/route.ts
+      POST → upsert review (findOneAndUpdate with upsert:true)
+             set verified: true always
+             set updated_at: new Date()
+
+  CRITICAL RULES:
+  ───────────────
+  [!] All admin routes wrapped in withAdmin()
+  [!] Cascade delete MUST be atomic — delete subcollections before restaurant
+  [!] Review upsert — never allow multiple reviews per restaurant
+  [!] Validate all inputs server-side (never trust client)
+
+  DELIVERABLES:
+  ─────────────
+  [✓] Admin can create restaurant → appears in DB
+  [✓] Admin can update rating → DB updated
+  [✓] Admin can delete restaurant → menu + reviews + stats also gone
+  [✓] Admin can add menu items (single + bulk)
+  [✓] Admin can upsert review → only 1 review per restaurant in DB
+  [✓] All routes return 403 if accessed without admin JWT
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SP-4 | PUBLIC WEBSITE — HOMEPAGE + FILTER SYSTEM
+  Day 5–7 | Frontend Lead
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GOAL: Fully responsive homepage with working filter system.
+
+  TASKS:
+  ─────
+  [ ] /app/api/restaurants/route.ts
+      GET handler — supports all 5 filter params + pagination
+      Spice level filter: cross-collection query (menu → restaurant_ids → restaurants)
+      Return: { data, total, page, limit }
+
+  [ ] /components/ui/RestaurantCard.tsx
+      Props: name, area, cuisine, faattsoo_rating, banner_image_url
+      Must include: VerifiedBadge component
+      Hover: shadow elevation effect
+      Image: lazy loaded (loading="lazy")
+
+  [ ] /components/ui/VerifiedBadge.tsx
+      Gold background, dark text, "⭐ Faattsoo Verified"
+      Always visible — never hidden or optional
+
+  [ ] /components/ui/RatingDisplay.tsx
+      Format: "8.4 / 10" in gold
+      Never show as stars
+
+  [ ] /components/ui/FilterPanel.tsx
+      Area dropdown, Cuisine dropdown, Price dropdown
+      Rating slider (min_rating), Spice level dropdown
+      Debounce onChange by 300ms (use setTimeout/clearTimeout or lodash debounce)
+
+  [ ] /hooks/useRestaurants.ts
+      Manages filter state, debounced API call, loading state, data state
+
+  [ ] /app/page.tsx
+      SSR initial load of restaurants
+      FilterPanel + RestaurantCard grid
+      Responsive grid: grid-cols-1 md:grid-cols-2 lg:grid-cols-3
+
+  RESPONSIVE RULES:
+  ─────────────────
+  Mobile  → FilterPanel as bottom drawer (collapsed by default)
+  Tablet  → FilterPanel as slide-in side panel
+  Desktop → FilterPanel as sticky left sidebar (240px)
+  All CTAs → min-height: 44px, min-width: 44px
+
+  DELIVERABLES:
+  ─────────────
+  [✓] Homepage loads restaurant cards
+  [✓] All 5 filters work and update cards in real-time (debounced)
+  [✓] Empty state shows "No restaurants match" + reset link
+  [✓] Layout is 1-col mobile, 2-col tablet, 3-col desktop
+  [✓] Faattsoo Verified badge on every card
+  [✓] Rating shown as X.X / 10, never stars
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SP-5 | RESTAURANT DETAIL PAGE
+  Day 7–8 | Frontend Lead
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GOAL: Complete, responsive restaurant detail page with bundled data.
+
+  TASKS:
+  ─────
+  [ ] /app/api/restaurants/[id]/route.ts
+      GET → Promise.all([findById, menu.find, reviews.findOne])
+      Return bundled JSON (restaurant + menu + review)
+
+  [ ] /app/restaurant/[id]/page.tsx — SSR
+      Sections in order:
+      1. Hero banner image (full-width)
+      2. Name + area + cuisine tags
+      3. ⭐ Faattsoo Verified badge (prominent)
+      4. Faattsoo Rating (X.X / 10)
+      5. Verified review body
+      6. Menu grouped by category
+
+  [ ] /components/ui/SpiceIndicator.tsx
+      Coloured dot + label based on spice_level value
+      Colours from palette (green → dark red scale)
+
+  [ ] Menu grouping logic:
+      Group menu items by category
+      Display as accordion or sectioned list
+
+  [ ] Handle null states:
+      review === null → "Review pending" placeholder
+      menu === [] → "Menu coming soon" section
+
+  RESPONSIVE RULES:
+  ─────────────────
+  Mobile  → All sections stacked vertically, full-width image
+  Desktop → Split layout: image left, info right (hero section)
+  Menu    → 1-col mobile, 2-col desktop
+
+  DELIVERABLES:
+  ─────────────
+  [✓] Detail page loads correct restaurant data
+  [✓] Menu grouped by category with spice indicators
+  [✓] Verified badge displayed prominently
+  [✓] Null states handled gracefully (no broken UI)
+  [✓] Page is SSR (check source for pre-rendered HTML)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SP-6 | RESTAURANT DASHBOARD
+  Day 8–10 | Fullstack
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GOAL: Operator can submit daily data, view chart, and trigger prediction.
+
+  TASKS:
+  ─────
+  [ ] /app/api/daily-stats/route.ts
+      POST → extract restaurant_id from JWT, set date = today
+      Validate: customers + revenue positive numbers
+      Prevent duplicate: check for existing { restaurant_id, date }
+      Return 409 if duplicate
+
+  [ ] /app/api/daily-stats/[restaurantId]/route.ts
+      GET → return last N days sorted by date asc
+      Default: 7 days
+
+  [ ] /components/forms/DailyStatsForm.tsx
+      Fields: customers, revenue, event_nearby (checkbox), holiday (checkbox)
+      Client-side validation (positive numbers only)
+      On success: toast notification
+      Prevent re-submit for today (check existing data on load)
+
+  [ ] /components/charts/CustomerChart.tsx
+      Recharts LineChart
+      Data: last 7 days customers
+      X-axis: date (formatted as "Apr 23")
+      Y-axis: customer count
+      Tooltips on hover
+
+  [ ] /app/dashboard/page.tsx
+      Protected (withRestaurant)
+      Layout: form top, chart below (mobile) / side-by-side (desktop)
+      Prediction block: separate section below chart
+
+  DELIVERABLES:
+  ─────────────
+  [✓] Form submits and stores data in DB
+  [✓] Duplicate date returns 409 with friendly message
+  [✓] Chart shows last 7 days after successful submit
+  [✓] Dashboard inaccessible without restaurant JWT
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SP-7 | ML INTEGRATION (PREDICTION END-TO-END)
+  Day 10–12 | ML Engineer + Backend
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GOAL: Prediction button works end-to-end from dashboard to ML to display.
+
+  TASKS:
+  ─────
+  [ ] /ml-service/model.py
+      from sklearn.linear_model import LinearRegression
+      Load/train model on DailyStats data
+      predict(features: list) → int
+
+  [ ] /ml-service/features.py
+      fetch_features(restaurant_id, db_uri) →
+        record_1 = most recent daily_stats
+        record_2 = same weekday 7 days prior
+        return [record_1.customers, record_2.customers,
+                1 if record_1.holiday else 0,
+                1 if record_1.event_nearby else 0]
+
+  [ ] /ml-service/main.py
+      POST /predict → accept features list → model.predict → return result
+      Peak time logic:
+        if prediction > 100: "12PM–3PM (Lunch Rush)"
+        else: "7PM–9PM (Evening Dinner)"
+      GET /health → { status: "ok" }
+
+  [ ] /app/api/prediction/route.ts
+      POST → extract restaurant_id from JWT
+      Fetch features from daily_stats
+      Call FastAPI POST /predict with features
+      Handle: FastAPI down → return 503
+      Handle: insufficient data → return 422
+      Return: { tomorrow_customers, peak_time }
+
+  [ ] /hooks/usePrediction.ts
+      Manages: loading, error, result state
+      Exposes: predict(), isLoading, error, result
+
+  [ ] /app/dashboard/page.tsx — prediction block
+      Button: "Predict Tomorrow's Footfall"
+      Loading spinner while waiting
+      Result display: "Tomorrow: ~145 customers | Peak: 12PM–3PM"
+      Error state: "Prediction temporarily unavailable"
+
+  DELIVERABLES:
+  ─────────────
+  [✓] FastAPI /predict returns valid response for valid input
+  [✓] FastAPI /health returns 200
+  [✓] Dashboard button triggers prediction → displays result < 2 seconds
+  [✓] Error state shows if FastAPI service is down
+  [✓] "Not enough data" message if < 2 data points in daily_stats
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SP-8 | ANALYTICS + UI POLISH
+  Day 12–13 | Frontend Lead
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GOAL: Production-level UI matching design system. All states handled.
+
+  TASKS:
+  ─────
+  [ ] Apply full brand colour palette across all pages
+      Primary #1A1A2E, Accent #E94560, Gold #F5A623
+
+  [ ] Add loading states everywhere:
+      - Homepage: skeleton card grid while fetching
+      - Detail page: skeleton layout
+      - Dashboard: spinner on form submit
+      - Prediction: spinner button while calling FastAPI
+
+  [ ] Add empty states:
+      - No restaurants found → illustrated empty state + reset filters button
+      - No review yet → styled placeholder section
+      - No menu yet → styled placeholder section
+      - No chart data → "Start entering daily data to see your chart"
+
+  [ ] Admin panel UI polish:
+      - Restaurant list with sortable columns
+      - Edit form pre-populated
+      - Confirm modal before delete (with cascade warning)
+      - Success/error toasts on all operations
+
+  [ ] /components/ui/Toast.tsx
+      Slide-in notifications (success / error / warning)
+      Auto-dismiss after 4 seconds
+
+  [ ] /components/ui/ConfirmModal.tsx
+      Modal with: title, message, [Confirm] [Cancel] buttons
+      Used for: delete restaurant, overwrite review
+
+  [ ] Final responsive QA pass:
+      - Mobile 375px → all pages usable
+      - Tablet 768px → layout correct
+      - Desktop 1280px → full layout
+      - Touch targets: all buttons ≥ 44px
+
+  [ ] Recharts styling:
+      - Match dark theme (stroke colour #E94560)
+      - Custom tooltip styling
+      - Responsive container (width: 100%)
+
+  DELIVERABLES:
+  ─────────────
+  [✓] All pages match brand design system
+  [✓] Loading states on all async operations
+  [✓] All empty states styled and helpful
+  [✓] Mobile layout works on 375px viewport
+  [✓] Admin CRUD operations show feedback toasts
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SP-9 | TESTING + DEPLOYMENT
+  Day 13–16 | All Team
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GOAL: All features tested. App live on production URLs.
+
+  TESTING TASKS:
+  ─────────────
+  [ ] API Integration Tests (Jest + Supertest)
+      - GET /restaurants (all filter combos)
+      - POST /auth/login (valid + invalid credentials)
+      - POST /admin/restaurants (valid + missing fields)
+      - DELETE /admin/restaurants/:id (cascade verified)
+      - POST /daily-stats (valid + duplicate date → 409)
+      - POST /prediction (valid + insufficient data → 422)
+
+  [ ] Unit Tests (Jest)
+      - verifyToken with valid token
+      - verifyToken with expired token
+      - verifyToken with tampered token
+      - isAdmin with correct + incorrect role
+      - isRestaurant with correct + incorrect role
+
+  [ ] E2E Tests (Playwright)
+      - Filter flow: select area + cuisine → cards update
+      - Detail page: click card → correct data loads
+      - Dashboard: submit form → chart updates
+      - Auth: visit /admin without login → redirect /login
+      - Auth: login as restaurant → redirected to /dashboard
+
+  [ ] ML Tests (pytest)
+      - FastAPI /health returns 200
+      - FastAPI /predict with valid features → returns int + string
+      - FastAPI /predict with empty features → returns 422
+
+  DEPLOYMENT TASKS:
+  ─────────────────
+  [ ] Vercel deployment
+      1. Push code to GitHub main branch
+      2. Connect repo to Vercel project
+      3. Set all environment variables in Vercel dashboard
+      4. Trigger deploy → verify production URL
+
+  [ ] MongoDB Atlas production config
+      1. Upgrade from dev whitelist (0.0.0.0/0) to Vercel IP allowlist
+      2. Verify indexes are created on production cluster
+      3. Run seed script against production (optional for MVP demo)
+
+  [ ] FastAPI deployment on Render
+      1. Connect /ml-service folder to Render web service
+      2. Set start command: uvicorn main:app --host 0.0.0.0 --port $PORT
+      3. Set MONGODB_URI env var on Render
+      4. Verify /health endpoint returns 200 on Render URL
+
+  [ ] Update FASTAPI_URL in Vercel env vars to point to Render production URL
+
+  [ ] Final smoke test on production URLs:
+      - Homepage loads restaurants
+      - Filters work
+      - Detail page loads
+      - Admin login works
+      - Restaurant dashboard + prediction works
+
+  DELIVERABLES:
+  ─────────────
+  [✓] All 14 API endpoints tested and passing
+  [✓] Auth middleware tested (invalid role → blocked)
+  [✓] Cascade delete verified in integration test
+  [✓] Next.js app live on Vercel production URL
+  [✓] FastAPI live on Render — /health returns 200
+  [✓] Production smoke test passed
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  DEFINITION OF DONE (FOR EVERY SPRINT)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  A sprint is DONE when:
+  [ ] All tasks in the sprint checklist are completed
+  [ ] No console errors in browser devtools
+  [ ] No server errors in terminal during normal operation
+  [ ] All deliverables verified by at least one other team member
+  [ ] Code pushed to feature branch and merged to main
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  HARD DO-NOT-BREAK RULES (ACROSS ALL SPRINTS)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  [X] No user-submitted ratings, reviews, or any crowdsourced content
+  [X] No delivery feature, map pins, or location tracking
+  [X] Only one verified review per restaurant — always upsert, never append
+  [X] Admin routes ALWAYS server-side protected — never frontend-only guards
+  [X] Passwords ALWAYS bcrypt hashed — never plain text stored
+  [X] JWT ALWAYS HTTP-only cookie — never localStorage
+  [X] Cascade delete MUST remove menu + reviews + daily_stats atomically
+  [X] Faattsoo Verified badge must appear on every restaurant card and detail page
+  [X] Rating display is ALWAYS "X.X / 10" — never star icons
+
+================================================================================
+  END OF PHASE CO (SPRINT PLAN)
+================================================================================

@@ -1,0 +1,170 @@
+================================================================================
+  FAATTSOO — REQUIREMENTS DOCUMENT
+  Version: 1.0.0 | Status: Final | Date: April 2025
+================================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  1. PRODUCT OVERVIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Name          : Faattsoo
+  Type          : Curated Food Discovery Platform + Restaurant Analytics Tool
+  Platform      : Web (Next.js / Vercel) — Mobile Responsive
+  Core USP      : "All ratings are Faattsoo Verified — never crowdsourced."
+
+  What Faattsoo IS:
+    - A curated restaurant discovery platform
+    - A restaurant analytics + ML prediction dashboard
+    - An editorially controlled review system
+
+  What Faattsoo is NOT:
+    - NOT a Zomato / Swiggy clone
+    - NOT a user-review platform
+    - NOT a food delivery app
+    - NOT a map-pin aggregator
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  2. USER ROLES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ROLE 1 — PUBLIC VISITOR (Diner)
+  --------------------------------
+    Access      : No login required
+    Permissions : Browse restaurants, apply filters, view detail pages
+    Goal        : Discover trusted, verified restaurants quickly
+
+  ROLE 2 — RESTAURANT OPERATOR
+  --------------------------------
+    Access      : Login required (JWT, role = "restaurant")
+    Permissions : Submit daily stats, view own dashboard, trigger predictions
+    Goal        : Track footfall, plan staffing, predict busy days
+
+  ROLE 3 — FAATTSOO ADMIN
+  --------------------------------
+    Access      : Login required (JWT, role = "admin")
+    Permissions : Full CRUD on all entities (restaurants, menus, reviews, users)
+    Goal        : Manage entire data ecosystem with zero friction
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  3. FUNCTIONAL REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  FR-01 | HOMEPAGE
+  -----------------
+    - Load all verified restaurant cards on page mount
+    - Each card shows: name, area, cuisine, Faattsoo Rating, primary image
+    - Faattsoo Verified badge on every card
+    - Responsive grid: 1-col mobile / 2-col tablet / 3-col desktop
+
+  FR-02 | FILTER SYSTEM
+  ----------------------
+    Filter         | Input Type    | API Param    | Backend Logic
+    ----------------------------------------------------------------
+    Area           | Dropdown      | area         | Direct match
+    Cuisine        | Dropdown      | cuisine      | Direct match
+    Price Range    | Dropdown      | price_range  | Direct match
+    Min Rating     | Slider        | min_rating   | rating >= value
+    Spice Level    | Dropdown      | spice_level  | Cross-collection menu query
+    ----------------------------------------------------------------
+    - Debounced 300ms to prevent excessive API calls
+    - Empty state: "No restaurants match your filters" + reset CTA
+
+  FR-03 | RESTAURANT DETAIL PAGE
+  --------------------------------
+    - Route: /restaurant/[id] (server-rendered for SEO)
+    - API bundles: restaurant + menu array + verified review in single call
+    - Sections in order:
+        1. Hero image banner
+        2. Name + area
+        3. Faattsoo Verified badge (prominent)
+        4. Verified review body
+        5. Menu (grouped by category, with spice indicators)
+
+  FR-04 | DAILY STATS ENTRY (Operator Dashboard)
+  ------------------------------------------------
+    - Fields: customers (integer), revenue (decimal),
+              event_nearby (boolean), holiday (boolean)
+    - Validation: customers + revenue required, must be positive
+    - Prevent duplicate submission for the same date (409 Conflict)
+    - On success: toast notification + chart refresh
+
+  FR-05 | ANALYTICS CHART
+  ------------------------
+    - Last 7 days of customer count (Recharts line chart)
+    - X-axis: date labels | Y-axis: customer count
+    - Data from daily_stats filtered by restaurant_id
+
+  FR-06 | ML FOOTFALL PREDICTION
+  --------------------------------
+    - CTA button: "Predict Tomorrow's Footfall"
+    - Calls Next.js API → FastAPI /predict endpoint
+    - Returns: expected customer count + predicted peak time window
+    - Loading state required; graceful error if ML service down
+
+  FR-07 | ADMIN — RESTAURANT MANAGEMENT
+  ---------------------------------------
+    - Create, Edit, Delete restaurants
+    - DELETE must cascade: menu + reviews + daily_stats removed
+    - Confirm modal before delete
+    - List view: sortable by name, rating, area
+
+  FR-08 | ADMIN — MENU MANAGEMENT
+  ---------------------------------
+    - Add/Edit/Delete menu items linked to restaurant_id
+    - Fields: name, description, price, category, spice_level
+    - Spice levels: none / mild / medium / hot / very_hot
+    - Bulk-add support
+
+  FR-09 | ADMIN — REVIEW MANAGEMENT
+  ------------------------------------
+    - One verified review per restaurant (upsert — not append)
+    - Min 100 characters
+    - Confirm modal before overwriting existing review
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  4. NON-FUNCTIONAL REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Category       | Requirement                          | Target
+  -----------------------------------------------------------------
+  Performance    | Homepage API response time           | < 500ms P95
+  Performance    | ML prediction response time          | < 2 seconds P95
+  Performance    | Frontend LCP (Largest Content Paint) | < 2 seconds
+  Security       | Authentication mechanism             | JWT, HTTP-only cookie
+  Security       | Password storage                     | bcrypt (10+ rounds)
+  Security       | Route protection                     | Middleware-enforced
+  Scalability    | MongoDB index strategy               | area, cuisine, rating
+  Scalability    | Max records per API call             | 100
+  Reliability    | ML service unavailable handling      | Graceful error state
+  UX             | Filter debounce                      | 300ms
+  UX             | Mobile responsiveness                | All public pages
+  UX             | Touch target minimum size            | 44px height
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  5. EDGE CASES & ERROR HANDLING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Scenario                        | User Response                       | Backend
+  -------------------------------------------------------------------------------
+  No restaurants match filters    | "No results — try different filters" | 200 + []
+  Restaurant has no menu          | "Menu coming soon"                  | Empty array
+  Restaurant has no review        | "Review pending" placeholder        | null review
+  ML service down                 | "Prediction temporarily unavailable" | 503
+  Duplicate daily stat            | "Stats for today already recorded"  | 409 Conflict
+  Invalid / expired JWT           | Redirect to /login                  | 401
+  Admin deletes restaurant        | Confirm modal + cascade delete      | Cascade remove
+  Empty ML training data          | "Not enough data to predict yet"    | 422 FastAPI
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  6. HARD CONSTRAINTS (DO NOT BREAK)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    [X] No user-submitted ratings — ever
+    [X] No map pins or location tracking
+    [X] No food delivery features
+    [X] No multiple reviews per restaurant (one verified review, always)
+    [X] No crowdsourced data of any kind
+
+================================================================================
+  END OF REQUIREMENTS DOCUMENT
+================================================================================

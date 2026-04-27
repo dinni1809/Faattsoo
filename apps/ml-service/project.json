@@ -1,0 +1,44 @@
+{
+  "name": "ml-service",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/ml-service",
+  "projectType": "application",
+  "tags": ["scope:ml", "type:app"],
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/ml-service",
+        "command": "python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/ml-service",
+        "command": "python -m pytest"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/ml-service",
+        "command": "python -m ruff check ."
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/ml-service",
+        "command": "python -m mypy ."
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/ml-service"],
+      "options": {
+        "command": "python -m compileall apps/ml-service"
+      }
+    }
+  }
+}

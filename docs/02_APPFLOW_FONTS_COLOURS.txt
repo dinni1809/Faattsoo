@@ -1,0 +1,307 @@
+================================================================================
+  FAATTSOO — APP FLOW, FONTS & COLOUR PALETTE
+  Version: 1.0.0 | Status: Final | Date: April 2025
+================================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  1. COMPLETE APP FLOW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │                          USER ENTRY POINTS                              │
+  └───────────────┬─────────────────────────┬───────────────────────────────┘
+                  │                         │
+         [Public Visitor]           [Login — /login]
+                  │                         │
+                  │                  ┌──────┴──────┐
+                  │                  │             │
+                  │             [Admin JWT]  [Restaurant JWT]
+                  │                  │             │
+                  │              /admin        /dashboard
+                  ▼
+  ┌──────────────────────────────┐
+  │    HOMEPAGE  /               │
+  │  ┌────────────────────────┐  │
+  │  │  Filter Panel          │  │
+  │  │  Area | Cuisine | Price│  │
+  │  │  Rating | Spice Level  │  │
+  │  └────────────────────────┘  │
+  │  ┌────────────────────────┐  │
+  │  │  Restaurant Cards Grid │  │
+  │  │  [Card] [Card] [Card]  │  │
+  │  └────────────────────────┘  │
+  └──────────────┬───────────────┘
+                 │ click card
+                 ▼
+  ┌──────────────────────────────┐
+  │  DETAIL PAGE /restaurant/[id]│
+  │  ┌────────────────────────┐  │
+  │  │  Hero Banner Image     │  │
+  │  │  Name + Area           │  │
+  │  │  ⭐ Faattsoo Verified  │  │
+  │  │  Verified Review Body  │  │
+  │  │  Menu (by category)    │  │
+  │  └────────────────────────┘  │
+  └──────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ADMIN FLOW  (/admin)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Login ──► /admin dashboard
+              │
+              ├── Restaurants Tab
+              │     ├── List all restaurants (sortable)
+              │     ├── [+ Add Restaurant] → form submit → POST → DB → refresh
+              │     ├── [Edit] → prefill form → PUT → DB → refresh
+              │     └── [Delete] → confirm modal → DELETE (cascade) → refresh
+              │
+              ├── Menu Tab
+              │     ├── Select restaurant → load menu items
+              │     ├── [+ Add Item] → POST /api/menu
+              │     ├── [Edit Item] → PUT /api/menu/:id
+              │     └── [Delete Item] → DELETE /api/menu/:id
+              │
+              └── Reviews Tab
+                    ├── Select restaurant → load existing review (if any)
+                    ├── [Write / Update Review] → POST /api/reviews (upsert)
+                    └── Confirm modal if overwriting existing review
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  RESTAURANT OPERATOR FLOW  (/dashboard)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Login ──► /dashboard
+              │
+              ├── Daily Stats Form
+              │     Fields: customers | revenue | event_nearby | holiday
+              │     Validation: required, positive numbers, no duplicate date
+              │     Submit → POST /api/daily-stats → toast + chart refresh
+              │
+              ├── 7-Day Analytics Chart (Recharts)
+              │     GET /api/daily-stats/:restaurantId → render line chart
+              │
+              └── ML Prediction Block
+                    [Predict Tomorrow] button
+                    → POST /api/prediction → Next.js → FastAPI /predict
+                    → Display: { tomorrow_customers, peak_time }
+                    → Loading state while waiting
+                    → Error state if FastAPI unavailable
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  AUTH FLOW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  User enters email + password
+          │
+          ▼
+  POST /api/auth/login
+          │
+          ├── bcrypt.compare(password, hash)
+          │         │
+          │    [Match?]──NO──► 401 Unauthorized
+          │         │
+          │        YES
+          │         ▼
+          │   Generate JWT { userId, role, exp: 7d }
+          │         │
+          │         ▼
+          │   Set HTTP-only cookie (Secure, SameSite=Strict)
+          │         │
+          │         ▼
+          │   Return { role }
+          │         │
+          ├── role === "admin"        → redirect /admin
+          └── role === "restaurant"  → redirect /dashboard
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  FILTER FLOW (Homepage)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  User changes filter input
+          │
+          ▼ (debounce 300ms)
+  Build query params: ?area=X&cuisine=Y&spice_level=Z
+          │
+          ▼
+  GET /api/restaurants?[params]
+          │
+          ▼ (if spice_level filter)
+  Query menu collection by spice_level
+  Extract matching restaurant_ids
+  Query restaurants WHERE _id IN restaurant_ids AND other filters
+          │
+          ▼ (if no spice_level filter)
+  Query restaurants directly with all other filters
+          │
+          ▼
+  Return array of restaurant objects
+          │
+          ▼
+  Re-render card grid
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  2. FONT SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  PRIMARY FONT
+  ─────────────
+  Family   : Inter (Google Fonts)
+  Fallback : Arial, sans-serif
+  Import   : https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap
+  Usage    : All body text, UI labels, form fields, navigation
+
+  HEADING FONT
+  ─────────────
+  Family   : Inter (weight 700–800)
+  Usage    : Page titles, section headers, card titles
+  Note     : Same family as body — weight variation creates hierarchy
+
+  MONO FONT (optional, for code/data displays)
+  ─────────────────────────────────────────────
+  Family   : JetBrains Mono / Fira Code
+  Fallback : monospace
+  Usage    : Stats figures, prediction numbers, revenue amounts
+
+  FONT SCALE (CSS Custom Properties)
+  ────────────────────────────────────
+  --text-xs    : 0.75rem   (12px)   meta, timestamps, labels
+  --text-sm    : 0.875rem  (14px)   secondary body, card subtitles
+  --text-base  : 1rem      (16px)   primary body text
+  --text-lg    : 1.125rem  (18px)   card titles, nav items
+  --text-xl    : 1.25rem   (20px)   section subtitles
+  --text-2xl   : 1.5rem    (24px)   section headings
+  --text-3xl   : 1.875rem  (30px)   page titles
+  --text-4xl   : 2.25rem   (36px)   hero headings, brand name
+
+  FONT WEIGHTS
+  ─────────────
+  400  Regular   → body, descriptions, review text
+  500  Medium    → labels, filter options, nav links
+  600  SemiBold  → card titles, dashboard values
+  700  Bold      → section headings, badge text, CTA buttons
+  800  ExtraBold → page titles, hero brand name
+
+  LINE HEIGHT
+  ─────────────
+  Body text  : 1.6  (comfortable reading)
+  Headings   : 1.2  (tight, strong feel)
+  Mono/stats : 1.4
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  3. COLOUR PALETTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ── CORE BRAND COLOURS ──────────────────────────────────────────────────────
+
+  TOKEN              | HEX       | RGB                | USAGE
+  ──────────────────────────────────────────────────────────────────────────
+  --color-primary    | #1A1A2E   | rgb(26, 26, 46)    | Page bg, main headers
+  --color-secondary  | #16213E   | rgb(22, 33, 62)    | Card bg, section bg
+  --color-mid        | #0F3460   | rgb(15, 52, 96)    | Sidebar, info blocks
+  --color-accent     | #E94560   | rgb(233, 69, 96)   | CTAs, section markers, hover
+  --color-gold       | #F5A623   | rgb(245, 166, 35)  | Faattsoo Verified badge ⭐
+  --color-white      | #FFFFFF   | rgb(255, 255, 255) | Text on dark bg, icon fills
+  --color-light      | #E8EAF0   | rgb(232, 234, 240) | Light fill, alt table rows
+  --color-text-dark  | #1A1A2E   | rgb(26, 26, 46)    | Body text on light bg
+  --color-muted      | #5E6A82   | rgb(94, 106, 130)  | Meta text, timestamps
+  --color-border     | #CBD2E0   | rgb(203, 210, 224) | Table borders, dividers
+  ──────────────────────────────────────────────────────────────────────────
+
+  ── STATUS / SEMANTIC COLOURS ────────────────────────────────────────────────
+
+  TOKEN              | HEX       | USAGE
+  ──────────────────────────────────────────────────────────────────────────
+  --color-success    | #27AE60   | Stats saved, form success toast
+  --color-warning    | #F39C12   | Duplicate date warning, confirm modals
+  --color-error      | #C0392B   | Auth failure, ML error state, validation
+  --color-info       | #2980B9   | Info tooltips, neutral notices
+  ──────────────────────────────────────────────────────────────────────────
+
+  ── SPICE LEVEL COLOUR CODING ────────────────────────────────────────────────
+
+  SPICE LEVEL  | HEX       | LABEL        | ICON
+  ──────────────────────────────────────────────────────────────────────────
+  none         | #A8D5A2   | No Spice     | 🌿
+  mild         | #F7DC6F   | Mild         | 🌶 (1)
+  medium       | #E67E22   | Medium       | 🌶🌶 (2)
+  hot          | #E74C3C   | Hot          | 🌶🌶🌶 (3)
+  very_hot     | #922B21   | Extra Hot    | 🌶🌶🌶🌶 (4)
+  ──────────────────────────────────────────────────────────────────────────
+
+  ── FAATTSOO VERIFIED BADGE ──────────────────────────────────────────────────
+
+  Background     : #F5A623  (Gold)
+  Text           : #1A1A2E  (Primary Dark)
+  Border         : none
+  Border-radius  : 6px
+  Padding        : 4px 10px
+  Font-weight    : 700
+  Icon           : ⭐ or custom star SVG
+  Text content   : "Faattsoo Verified"
+  Shadow         : 0 2px 8px rgba(245, 166, 35, 0.4)
+
+  ── RATING DISPLAY ───────────────────────────────────────────────────────────
+
+  Format  : "8.4 / 10"  (never shown as star rating)
+  Color   : #F5A623 (gold) for the number
+  Context : White label text " / 10" next to it
+  Note    : NEVER show as 1-5 stars — avoids crowdsource association
+
+  ── TAILWIND CSS MAPPING ─────────────────────────────────────────────────────
+
+  // tailwind.config.js — extend colours
+  colors: {
+    primary:   '#1A1A2E',
+    secondary: '#16213E',
+    mid:       '#0F3460',
+    accent:    '#E94560',
+    gold:      '#F5A623',
+    light:     '#E8EAF0',
+    muted:     '#5E6A82',
+    border:    '#CBD2E0',
+  }
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  4. SPACING & BORDER SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  --radius-sm    : 4px    (inputs, badges)
+  --radius-md    : 8px    (cards, buttons)
+  --radius-lg    : 12px   (modals, drawers)
+  --radius-full  : 9999px (pills, tags)
+
+  --shadow-card  : 0 4px 16px rgba(0,0,0,0.12)
+  --shadow-hover : 0 8px 24px rgba(0,0,0,0.20)
+  --shadow-badge : 0 2px 8px rgba(245,166,35,0.40)
+
+  SPACING SCALE (Tailwind-aligned):
+  4px = gap-1   |  8px = gap-2   |  12px = gap-3  |  16px = gap-4
+  24px = gap-6  |  32px = gap-8  |  48px = gap-12 |  64px = gap-16
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  5. RESPONSIVE BREAKPOINTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  sm   : 640px   (small phones landscape)
+  md   : 768px   (tablets)
+  lg   : 1024px  (desktops)
+  xl   : 1280px  (wide desktops)
+  2xl  : 1536px  (ultra-wide)
+
+  Grid behaviour:
+  grid-cols-1                          → mobile default
+  md:grid-cols-2                       → tablet
+  lg:grid-cols-3                       → desktop
+
+  Filter panel:
+  Mobile   → collapsible bottom drawer (full-width)
+  Tablet   → slide-in side panel
+  Desktop  → sticky left sidebar (240px width)
+
+  Touch targets:
+  All interactive elements → min-height: 44px | min-width: 44px
+
+================================================================================
+  END OF APP FLOW, FONTS & COLOUR PALETTE DOCUMENT
+================================================================================

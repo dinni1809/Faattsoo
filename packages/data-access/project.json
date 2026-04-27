@@ -1,0 +1,26 @@
+{
+  "name": "data-access",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/data-access/src",
+  "projectType": "library",
+  "tags": ["scope:data", "type:data-access"],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/packages/data-access",
+        "main": "packages/data-access/src/index.ts",
+        "tsConfig": "packages/data-access/tsconfig.lib.json"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "eslint packages/data-access --ext .ts" }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsc -p packages/data-access/tsconfig.json --noEmit" }
+    }
+  }
+}
