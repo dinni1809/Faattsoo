@@ -1,0 +1,393 @@
+================================================================================
+  FAATTSOO — DATA API SPECIFICATION
+  Version: 1.0.0 | Status: Final | Date: April 2025
+================================================================================
+
+  Base URL (Production) : https://faattsoo.vercel.app/api
+  Base URL (Local Dev)  : http://localhost:3000/api
+  ML Service URL        : https://faattsoo-ml.onrender.com
+  Auth Method           : JWT via HTTP-only cookie (auto-sent by browser)
+  Content-Type          : application/json (all requests and responses)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  1. AUTHENTICATION ENDPOINTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  POST /auth/login                                                       │
+  │  Auth Required: None                                                    │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  REQUEST BODY                                                           │
+  │  {                                                                      │
+  │    "email": "admin@faattsoo.com",                                       │
+  │    "password": "securepassword"                                         │
+  │  }                                                                      │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 200 OK                                              │
+  │  {                                                                      │
+  │    "message": "Login successful",                                       │
+  │    "role": "admin"                                                      │
+  │  }                                                                      │
+  │  Sets: HTTP-only cookie (token=<JWT>)                                   │
+  │                                                                         │
+  │  ERROR RESPONSES                                                        │
+  │  400 → { "error": "Email and password required" }                       │
+  │  401 → { "error": "Invalid credentials" }                              │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  POST /auth/logout                                                      │
+  │  Auth Required: Any authenticated user                                  │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  REQUEST BODY: (none)                                                   │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 200 OK                                              │
+  │  { "message": "Logged out successfully" }                               │
+  │  Clears: HTTP-only cookie                                               │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  2. PUBLIC RESTAURANT ENDPOINTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  GET /restaurants                                                       │
+  │  Auth Required: None (public)                                           │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  QUERY PARAMETERS (all optional)                                        │
+  │                                                                         │
+  │  Parameter    Type      Example           Notes                         │
+  │  ─────────────────────────────────────────────────────────────────────  │
+  │  area         string    Koramangala       Case-insensitive match        │
+  │  cuisine      string    Italian           Case-insensitive match        │
+  │  price_range  string    mid               budget | mid | premium        │
+  │  min_rating   number    7.5               Returns rating >= value       │
+  │  spice_level  string    hot               Cross-collection menu query   │
+  │  page         integer   1                 Default: 1                    │
+  │  limit        integer   20                Default: 20, max: 100         │
+  │  ─────────────────────────────────────────────────────────────────────  │
+  │                                                                         │
+  │  EXAMPLE REQUEST                                                        │
+  │  GET /restaurants?area=Koramangala&cuisine=Italian&min_rating=7&page=1  │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 200 OK                                              │
+  │  {                                                                      │
+  │    "data": [                                                            │
+  │      {                                                                  │
+  │        "_id": "64f1a2b3c4d5e6f7a8b9c0d1",                             │
+  │        "name": "Trattoria Milano",                                      │
+  │        "area": "Koramangala",                                           │
+  │        "cuisine": "Italian",                                            │
+  │        "price_range": "mid",                                            │
+  │        "faattsoo_rating": 8.4,                                         │
+  │        "banner_image_url": "/images/trattoria.jpg"                     │
+  │      }                                                                  │
+  │    ],                                                                   │
+  │    "total": 1,                                                          │
+  │    "page": 1,                                                           │
+  │    "limit": 20                                                          │
+  │  }                                                                      │
+  │                                                                         │
+  │  EMPTY RESPONSE — 200 OK (no matching restaurants)                      │
+  │  { "data": [], "total": 0, "page": 1, "limit": 20 }                    │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  GET /restaurants/:id                                                   │
+  │  Auth Required: None (public)                                           │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  PATH PARAM: id (MongoDB ObjectId string)                               │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 200 OK                                              │
+  │  {                                                                      │
+  │    "restaurant": {                                                      │
+  │      "_id": "64f1a2b3c4d5e6f7a8b9c0d1",                               │
+  │      "name": "Trattoria Milano",                                        │
+  │      "area": "Koramangala",                                             │
+  │      "cuisine": "Italian",                                              │
+  │      "price_range": "mid",                                              │
+  │      "faattsoo_rating": 8.4,                                           │
+  │      "banner_image_url": "/images/trattoria.jpg"                       │
+  │    },                                                                   │
+  │    "menu": [                                                            │
+  │      {                                                                  │
+  │        "_id": "...", "name": "Margherita Pizza",                        │
+  │        "description": "Classic tomato and mozzarella",                  │
+  │        "price": 450, "category": "Mains", "spice_level": "none"        │
+  │      }                                                                  │
+  │    ],                                                                   │
+  │    "review": {                                                          │
+  │      "body": "Trattoria Milano is the finest...",                       │
+  │      "verified": true,                                                  │
+  │      "updated_at": "2025-03-15T10:30:00Z"                              │
+  │    }                                                                    │
+  │  }                                                                      │
+  │                                                                         │
+  │  NOTE: review is null if not yet written by admin                       │
+  │  NOTE: menu is [] if no items added yet                                 │
+  │                                                                         │
+  │  ERROR RESPONSES                                                        │
+  │  400 → { "error": "Invalid restaurant ID" }                            │
+  │  404 → { "error": "Restaurant not found" }                             │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  3. ADMIN RESTAURANT ENDPOINTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  POST /admin/restaurants                                                │
+  │  Auth Required: Admin JWT                                               │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  REQUEST BODY                                                           │
+  │  {                                                                      │
+  │    "name": "Trattoria Milano",                                          │
+  │    "area": "Koramangala",                                               │
+  │    "cuisine": "Italian",                                                │
+  │    "price_range": "mid",                                                │
+  │    "faattsoo_rating": 8.4,                                             │
+  │    "banner_image_url": "/images/trattoria.jpg"                         │
+  │  }                                                                      │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 201 Created                                         │
+  │  { "message": "Restaurant created", "id": "64f1a2b3c4d5e6f7a8b9c0d1" }│
+  │                                                                         │
+  │  ERROR RESPONSES                                                        │
+  │  400 → { "error": "Missing required fields: name, area, cuisine" }     │
+  │  401 → { "error": "Unauthorized" }                                     │
+  │  403 → { "error": "Admin access required" }                            │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  PUT /admin/restaurants/:id                                             │
+  │  Auth Required: Admin JWT                                               │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  REQUEST BODY: (any fields to update — partial update supported)        │
+  │  { "faattsoo_rating": 9.1, "banner_image_url": "/images/new.jpg" }     │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 200 OK                                              │
+  │  { "message": "Restaurant updated" }                                    │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  DELETE /admin/restaurants/:id                                          │
+  │  Auth Required: Admin JWT                                               │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  Cascade deletes: menu, reviews, daily_stats for this restaurant        │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 200 OK                                              │
+  │  {                                                                      │
+  │    "message": "Restaurant and all associated data deleted",             │
+  │    "deleted": {                                                         │
+  │      "restaurant": 1,                                                   │
+  │      "menu_items": 12,                                                  │
+  │      "reviews": 1,                                                      │
+  │      "daily_stats": 45                                                  │
+  │    }                                                                    │
+  │  }                                                                      │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  4. MENU ENDPOINTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  POST /menu                                                             │
+  │  Auth Required: Admin JWT                                               │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  REQUEST BODY (single item or array of items)                           │
+  │  {                                                                      │
+  │    "restaurant_id": "64f1a2b3c4d5e6f7a8b9c0d1",                       │
+  │    "items": [                                                           │
+  │      {                                                                  │
+  │        "name": "Margherita Pizza",                                      │
+  │        "description": "Classic tomato and mozzarella",                  │
+  │        "price": 450,                                                    │
+  │        "category": "Mains",                                             │
+  │        "spice_level": "none"                                            │
+  │      }                                                                  │
+  │    ]                                                                    │
+  │  }                                                                      │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 201 Created                                         │
+  │  { "message": "1 menu item(s) added", "inserted_count": 1 }            │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  PUT /menu/:id                                                          │
+  │  Auth Required: Admin JWT                                               │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  REQUEST BODY: (fields to update)                                       │
+  │  { "price": 499, "spice_level": "mild" }                               │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 200 OK                                              │
+  │  { "message": "Menu item updated" }                                     │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  DELETE /menu/:id                                                       │
+  │  Auth Required: Admin JWT                                               │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  SUCCESS RESPONSE — 200 OK                                              │
+  │  { "message": "Menu item deleted" }                                     │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  5. REVIEW ENDPOINT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  POST /reviews                                                          │
+  │  Auth Required: Admin JWT                                               │
+  │  Behaviour: UPSERT — creates new or overwrites existing review          │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  REQUEST BODY                                                           │
+  │  {                                                                      │
+  │    "restaurant_id": "64f1a2b3c4d5e6f7a8b9c0d1",                       │
+  │    "body": "Trattoria Milano is one of the finest Italian dining..."    │
+  │  }                                                                      │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 200 OK                                              │
+  │  { "message": "Review saved successfully", "action": "updated" }        │
+  │  OR                                                                     │
+  │  { "message": "Review saved successfully", "action": "created" }        │
+  │                                                                         │
+  │  ERROR RESPONSES                                                        │
+  │  400 → { "error": "Review body must be at least 100 characters" }      │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  6. DAILY STATS ENDPOINTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  POST /daily-stats                                                      │
+  │  Auth Required: Restaurant JWT                                          │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  REQUEST BODY                                                           │
+  │  {                                                                      │
+  │    "customers": 142,                                                    │
+  │    "revenue": 38500.00,                                                 │
+  │    "event_nearby": false,                                               │
+  │    "holiday": false                                                     │
+  │  }                                                                      │
+  │  (restaurant_id extracted automatically from JWT)                       │
+  │  (date = today, set automatically by server)                            │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 201 Created                                         │
+  │  { "message": "Stats recorded for today" }                              │
+  │                                                                         │
+  │  ERROR RESPONSES                                                        │
+  │  400 → { "error": "Customers and revenue are required positive values" }│
+  │  409 → { "error": "Stats for today already recorded" }                 │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  GET /daily-stats/:restaurantId?days=7                                  │
+  │  Auth Required: Restaurant JWT                                          │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  QUERY PARAM: days (optional, default 7, max 90)                        │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 200 OK                                              │
+  │  {                                                                      │
+  │    "data": [                                                            │
+  │      {                                                                  │
+  │        "date": "2025-04-23",                                            │
+  │        "customers": 142,                                                │
+  │        "revenue": 38500,                                                │
+  │        "event_nearby": false,                                           │
+  │        "holiday": false                                                 │
+  │      }                                                                  │
+  │    ]                                                                    │
+  │  }                                                                      │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  7. ML PREDICTION ENDPOINT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │  POST /prediction                                                       │
+  │  Auth Required: Restaurant JWT                                          │
+  │  Proxy: Calls FastAPI ML service internally                             │
+  ├─────────────────────────────────────────────────────────────────────────┤
+  │  REQUEST BODY: (none — restaurant_id from JWT)                          │
+  │                                                                         │
+  │  SUCCESS RESPONSE — 200 OK                                              │
+  │  {                                                                      │
+  │    "tomorrow_customers": 145,                                           │
+  │    "peak_time": "12PM–3PM (Lunch Rush)"                                │
+  │  }                                                                      │
+  │                                                                         │
+  │  ERROR RESPONSES                                                        │
+  │  422 → { "error": "Not enough data to predict. Add more daily stats." } │
+  │  503 → { "error": "Prediction service temporarily unavailable" }        │
+  └─────────────────────────────────────────────────────────────────────────┘
+
+  FastAPI internal contract (Next.js → FastAPI):
+  POST {FASTAPI_URL}/predict
+  Body: { "features": [142, 128, 0, 1] }
+  Response: { "prediction": 145, "peak_time": "12PM–3PM (Lunch Rush)" }
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  8. FASTAPI ML SERVICE ENDPOINT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  POST /predict
+  {
+    "features": [142, 128, 0, 1]
+    // [prev_day_customers, last_week_same_day, is_holiday, is_event_nearby]
+  }
+  Response: { "prediction": 145, "peak_time": "12PM–3PM (Lunch Rush)" }
+
+  GET /health
+  Response: { "status": "ok", "model": "LinearRegression", "version": "1.0" }
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  9. GLOBAL ERROR FORMAT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  All errors follow this format:
+  {
+    "error": "Human-readable error message",
+    "code": "ERROR_CODE"          ← optional, for frontend handling
+  }
+
+  Standard HTTP status codes used:
+  200 → OK (success)
+  201 → Created (resource successfully created)
+  400 → Bad Request (validation failure, missing fields)
+  401 → Unauthorized (no token or invalid token)
+  403 → Forbidden (valid token, wrong role)
+  404 → Not Found
+  409 → Conflict (duplicate resource)
+  422 → Unprocessable Entity (business logic failure, e.g. insufficient data)
+  500 → Internal Server Error
+  503 → Service Unavailable (ML service down)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  10. COMPLETE API ENDPOINT REFERENCE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Method  | Endpoint                          | Auth         | Description
+  ─────────────────────────────────────────────────────────────────────────────
+  POST    | /auth/login                       | None         | Login + set cookie
+  POST    | /auth/logout                      | Any          | Clear cookie
+  GET     | /restaurants                      | None         | List + filter
+  GET     | /restaurants/:id                  | None         | Detail bundle
+  POST    | /admin/restaurants                | Admin        | Create restaurant
+  PUT     | /admin/restaurants/:id            | Admin        | Update restaurant
+  DELETE  | /admin/restaurants/:id            | Admin        | Delete + cascade
+  POST    | /menu                             | Admin        | Add menu item(s)
+  PUT     | /menu/:id                         | Admin        | Update menu item
+  DELETE  | /menu/:id                         | Admin        | Delete menu item
+  POST    | /reviews                          | Admin        | Upsert review
+  POST    | /daily-stats                      | Restaurant   | Submit today stats
+  GET     | /daily-stats/:restaurantId        | Restaurant   | Get last N days
+  POST    | /prediction                       | Restaurant   | ML prediction
+  ─────────────────────────────────────────────────────────────────────────────
+  Total: 14 endpoints
+
+================================================================================
+  END OF DATA API SPECIFICATION
+================================================================================

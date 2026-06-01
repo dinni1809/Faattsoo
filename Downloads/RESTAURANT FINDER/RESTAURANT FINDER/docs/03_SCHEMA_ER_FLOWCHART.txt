@@ -1,0 +1,269 @@
+================================================================================
+  FAATTSOO — DATABASE SCHEMA: ER DIAGRAM + FLOW CHARTS
+  Version: 1.0.0 | Status: Final | Date: April 2025
+================================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  1. ENTITY RELATIONSHIP DIAGRAM (ASCII)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌────────────────────────────────┐
+  │           USERS                │
+  ├────────────────────────────────┤
+  │ _id          ObjectId  (PK)    │
+  │ email        String    (UQ)    │
+  │ password     String            │
+  │ role         String            │
+  │              "admin"           │
+  │              "restaurant"      │
+  │ restaurant_id ObjectId (FK)?   │  ← only for restaurant role
+  │ created_at   Date              │
+  └────────────────┬───────────────┘
+                   │ 1
+                   │
+                   │ 1 (restaurant user owns 1 restaurant)
+                   │
+  ┌────────────────▼───────────────────────────────────────────────┐
+  │                        RESTAURANTS                             │
+  ├────────────────────────────────────────────────────────────────┤
+  │ _id              ObjectId   (PK)                               │
+  │ name             String     Required                           │
+  │ area             String     Required   [INDEX]                 │
+  │ cuisine          String     Required   [INDEX]                 │
+  │ price_range      String     Required                           │
+  │                  "budget" | "mid" | "premium"                  │
+  │ faattsoo_rating  Number     Required   [INDEX]  (1.0 – 10.0)  │
+  │ banner_image_url String                                        │
+  │ created_at       Date       Auto                               │
+  └──────┬─────────────────┬────────────────────┬─────────────────┘
+         │ 1               │ 1                  │ 1
+         │                 │                    │
+    Many │            Many │               Many │
+         ▼                 ▼                    ▼
+  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐
+  │     MENU     │  │   REVIEWS    │  │   DAILY_STATS    │
+  ├──────────────┤  ├──────────────┤  ├──────────────────┤
+  │ _id          │  │ _id          │  │ _id              │
+  │   ObjectId   │  │   ObjectId   │  │   ObjectId       │
+  │   (PK)       │  │   (PK)       │  │   (PK)           │
+  │              │  │              │  │                  │
+  │ restaurant_id│  │ restaurant_id│  │ restaurant_id    │
+  │   ObjectId   │  │   ObjectId   │  │   ObjectId       │
+  │   (FK) [IDX] │  │   (FK) [UQ] ◄── one per restaurant│   (FK) [IDX]     │
+  │              │  │              │  │                  │
+  │ name         │  │ body         │  │ date      Date   │
+  │   String     │  │   String     │  │   [COMPOUND UQ   │
+  │   Required   │  │   Min 100ch  │  │    with rest_id] │
+  │              │  │              │  │                  │
+  │ description  │  │ verified     │  │ customers        │
+  │   String     │  │   Boolean    │  │   Number         │
+  │              │  │   Always true│  │                  │
+  │ price        │  │              │  │ revenue          │
+  │   Number     │  │ updated_at   │  │   Number         │
+  │   Required   │  │   Date       │  │                  │
+  │              │  │              │  │ event_nearby     │
+  │ category     │  └──────────────┘  │   Boolean        │
+  │   String     │                    │                  │
+  │   Required   │                    │ holiday          │
+  │              │                    │   Boolean        │
+  │ spice_level  │                    │                  │
+  │   String     │                    └──────────────────┘
+  │   Required   │
+  │   [INDEX]    │
+  └──────────────┘
+
+  RELATIONSHIP SUMMARY
+  ─────────────────────
+  RESTAURANTS  →  MENU          :  1-to-Many   (restaurant has many menu items)
+  RESTAURANTS  →  REVIEWS       :  1-to-1      (unique index on restaurant_id)
+  RESTAURANTS  →  DAILY_STATS   :  1-to-Many   (daily entries per restaurant)
+  USERS        →  RESTAURANTS   :  1-to-1      (restaurant-role user owns 1 restaurant)
+  ADMIN USER   →  All entities  :  Full access (no FK constraint, role-based)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  2. FULL COLLECTION SCHEMAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  COLLECTION: restaurants
+  ────────────────────────
+  Field              Type       Required  Indexed   Notes
+  ─────────────────────────────────────────────────────────────────────
+  _id                ObjectId   Auto      PK
+  name               String     Yes                 Restaurant name
+  area               String     Yes       Yes       City area / neighborhood
+  cuisine            String     Yes       Yes       Italian / Indian / Chinese etc.
+  price_range        String     Yes                 "budget" | "mid" | "premium"
+  faattsoo_rating    Number     Yes       Yes       1.0 to 10.0, one decimal
+  banner_image_url   String     No                  CDN URL or relative path
+  created_at         Date       Auto
+  ─────────────────────────────────────────────────────────────────────
+
+  COLLECTION: menu
+  ─────────────────
+  Field              Type       Required  Indexed   Notes
+  ─────────────────────────────────────────────────────────────────────
+  _id                ObjectId   Auto      PK
+  restaurant_id      ObjectId   Yes       Yes       FK → restaurants._id
+  name               String     Yes                 Item name
+  description        String     No                  Short description
+  price              Number     Yes                 Decimal, in local currency
+  category           String     Yes                 Starters / Mains / Desserts / Drinks
+  spice_level        String     Yes       Yes       none | mild | medium | hot | very_hot
+  ─────────────────────────────────────────────────────────────────────
+
+  COLLECTION: reviews
+  ────────────────────
+  Field              Type       Required  Indexed   Notes
+  ─────────────────────────────────────────────────────────────────────
+  _id                ObjectId   Auto      PK
+  restaurant_id      ObjectId   Yes       UNIQUE    FK → restaurants._id
+  body               String     Yes                 Min 100 characters
+  verified           Boolean    Yes                 Always true (set by admin only)
+  updated_at         Date       Auto                Updated on each upsert
+  ─────────────────────────────────────────────────────────────────────
+
+  COLLECTION: daily_stats
+  ────────────────────────
+  Field              Type       Required  Indexed   Notes
+  ─────────────────────────────────────────────────────────────────────
+  _id                ObjectId   Auto      PK
+  restaurant_id      ObjectId   Yes       Yes       FK → restaurants._id
+  date               Date       Yes       Yes       Compound UNIQUE with restaurant_id
+  customers          Number     Yes                 Integer, daily foot count
+  revenue            Number     Yes                 Decimal, daily revenue
+  event_nearby       Boolean    Yes                 True if local event on that day
+  holiday            Boolean    Yes                 True if public holiday on that day
+  ─────────────────────────────────────────────────────────────────────
+
+  COLLECTION: users
+  ──────────────────
+  Field              Type       Required  Indexed   Notes
+  ─────────────────────────────────────────────────────────────────────
+  _id                ObjectId   Auto      PK
+  email              String     Yes       UNIQUE
+  password           String     Yes                 bcrypt hash (10+ rounds)
+  role               String     Yes                 "admin" | "restaurant"
+  restaurant_id      ObjectId   No                  Only for role=restaurant
+  created_at         Date       Auto
+  ─────────────────────────────────────────────────────────────────────
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  3. INDEX STRATEGY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Collection       | Index                              | Type
+  ─────────────────────────────────────────────────────────────────────
+  restaurants      | area                               | Single
+  restaurants      | cuisine                            | Single
+  restaurants      | faattsoo_rating                    | Single
+  restaurants      | area + cuisine + faattsoo_rating   | Compound
+  menu             | restaurant_id                      | Single
+  menu             | spice_level                        | Single
+  menu             | restaurant_id + spice_level        | Compound
+  reviews          | restaurant_id                      | Unique
+  daily_stats      | restaurant_id                      | Single
+  daily_stats      | restaurant_id + date               | Compound Unique
+  users            | email                              | Unique
+  ─────────────────────────────────────────────────────────────────────
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  4. DATA FLOW CHART — SPICE LEVEL FILTER QUERY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  User selects spice_level = "hot"
+         │
+         ▼
+  Query: menu.find({ spice_level: "hot" })
+         │
+         ▼
+  Extract: restaurant_ids[] from results
+         │
+         ▼
+  Query: restaurants.find({
+           _id: { $in: restaurant_ids },
+           area: "Koramangala",           ← if area filter also applied
+           cuisine: "Indian",             ← if cuisine filter also applied
+           faattsoo_rating: { $gte: 7 }  ← if min_rating filter also applied
+         })
+         │
+         ▼
+  Return restaurant array → render cards
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  5. DATA FLOW CHART — RESTAURANT DETAIL PAGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  GET /api/restaurants/:id
+         │
+         ├── restaurants.findById(id)
+         ├── menu.find({ restaurant_id: id })
+         └── reviews.findOne({ restaurant_id: id })
+                   │
+                   ▼ (parallel queries using Promise.all)
+  Return: {
+    restaurant: { ...fields },
+    menu: [ { ...item }, ... ],
+    review: { body, verified, updated_at } | null
+  }
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  6. DATA FLOW CHART — CASCADE DELETE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Admin clicks [Delete Restaurant]
+         │
+         ▼
+  Confirm modal: "This will delete all associated data"
+         │
+         │ [Confirm]
+         ▼
+  DELETE /api/admin/restaurants/:id
+         │
+         ├── menu.deleteMany({ restaurant_id: id })
+         ├── reviews.deleteOne({ restaurant_id: id })
+         ├── daily_stats.deleteMany({ restaurant_id: id })
+         └── restaurants.findByIdAndDelete(id)
+                   │
+                   ▼
+  Return 200 + success message → UI refreshes list
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  7. DATA FLOW CHART — ML PREDICTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Operator clicks [Predict Tomorrow]
+         │
+         ▼
+  POST /api/prediction  { restaurant_id }
+         │
+         ▼
+  Fetch from daily_stats:
+    record_1 = most recent entry
+    record_2 = same weekday 7 days ago
+         │
+         ▼
+  Build feature vector:
+    features = [
+      record_1.customers,       ← prev_day
+      record_2.customers,       ← last_week_same_day
+      record_1.holiday ? 1 : 0, ← is_holiday
+      record_1.event_nearby ? 1 : 0 ← is_event
+    ]
+         │
+         ▼
+  POST to FastAPI: /predict  { features: [...] }
+         │
+         ▼
+  FastAPI returns:
+    { prediction: 145, peak_time: "12PM–3PM" }
+         │
+         ▼
+  Next.js returns same to frontend
+         │
+         ▼
+  Dashboard displays:
+    "Tomorrow: ~145 customers | Peak: 12PM–3PM"
+
+================================================================================
+  END OF SCHEMA & FLOW CHART DOCUMENT
+================================================================================

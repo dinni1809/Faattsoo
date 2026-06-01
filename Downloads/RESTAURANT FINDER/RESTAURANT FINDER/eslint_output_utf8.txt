@@ -1,0 +1,80 @@
+﻿
+C:\Users\diwak\OneDrive\Desktop\Faattsoo\apps\web\src\app\api\daily-stats\route.ts
+  14:11  error  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+  15:11  error  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+
+C:\Users\diwak\OneDrive\Desktop\Faattsoo\apps\web\src\app\api\prediction\route.ts
+  61:13  error  Unsafe assignment of an `any` value                 @typescript-eslint/no-unsafe-assignment
+  63:9   error  Unsafe assignment of an `any` value                 @typescript-eslint/no-unsafe-assignment
+  63:36  error  Unsafe member access .prediction on an `any` value  @typescript-eslint/no-unsafe-member-access
+  64:9   error  Unsafe assignment of an `any` value                 @typescript-eslint/no-unsafe-assignment
+  64:27  error  Unsafe member access .peak_time on an `any` value   @typescript-eslint/no-unsafe-member-access
+
+C:\Users\diwak\OneDrive\Desktop\Faattsoo\apps\web\src\app\page.tsx
+  8:24  error  'loading' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\diwak\OneDrive\Desktop\Faattsoo\apps\web\src\components\admin-panel.tsx
+   8:10  error  Unsafe array destructuring of a tuple element with an `any` value  @typescript-eslint/no-unsafe-assignment
+   8:62  error  Unexpected any. Specify a different type                           @typescript-eslint/no-explicit-any
+   8:62  error  'any' overrides all other types in this union type                 @typescript-eslint/no-redundant-type-constituents
+  34:23  error  Unsafe assignment of an `any` value                                @typescript-eslint/no-unsafe-assignment
+
+C:\Users\diwak\OneDrive\Desktop\Faattsoo\apps\web\src\components\admin-restaurant-form.tsx
+  21:16  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-explicit-any
+  29:5   error  Unsafe assignment of an `any` value                                                                                                                                                                                                                                                                                                                 @typescript-eslint/no-unsafe-assignment
+  41:13  error  Unsafe argument of type `any` assigned to a parameter of type `RestaurantFormValues | { name?: string | undefined; area?: string | undefined; cuisine?: string | undefined; price_range?: "budget" | "mid" | "premium" | undefined; faattsoo_rating?: number | undefined; banner_image_url?: string | undefined; } | ResetAction<...> | undefined`  @typescript-eslint/no-unsafe-argument
+  57:69  error  Unsafe member access ._id on an `any` value                                                                                                                                                                                                                                                                                                         @typescript-eslint/no-unsafe-member-access
+  66:15  error  Unsafe assignment of an `any` value                                                                                                                                                                                                                                                                                                                 @typescript-eslint/no-unsafe-assignment
+  67:25  error  Unsafe argument of type `any` assigned to a parameter of type `string | undefined`                                                                                                                                                                                                                                                                  @typescript-eslint/no-unsafe-argument
+  67:33  error  Unsafe member access .error on an `any` value                                                                                                                                                                                                                                                                                                       @typescript-eslint/no-unsafe-member-access
+  72:19  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                            @typescript-eslint/no-explicit-any
+  73:13  error  Unsafe argument of type `any` assigned to a parameter of type `string`                                                                                                                                                                                                                                                                              @typescript-eslint/no-unsafe-argument
+  73:17  error  Unsafe member access .message on an `any` value                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-unsafe-member-access
+  80:20  error  Promise-returning function provided to attribute where a void return was expected                                                                                                                                                                                                                                                                   @typescript-eslint/no-misused-promises
+
+C:\Users\diwak\OneDrive\Desktop\Faattsoo\apps\web\src\components\admin-restaurant-table.tsx
+   6:73  error  Unexpected any. Specify a different type                                            @typescript-eslint/no-explicit-any
+  25:15  error  Unsafe assignment of an `any` value                                                 @typescript-eslint/no-unsafe-assignment
+  26:25  error  Unsafe argument of type `any` assigned to a parameter of type `string | undefined`  @typescript-eslint/no-unsafe-argument
+  26:29  error  Unsafe member access .error on an `any` value                                       @typescript-eslint/no-unsafe-member-access
+  31:19  error  Unexpected any. Specify a different type                                            @typescript-eslint/no-explicit-any
+  32:13  error  Unsafe argument of type `any` assigned to a parameter of type `string`              @typescript-eslint/no-unsafe-argument
+  32:17  error  Unsafe member access .message on an `any` value                                     @typescript-eslint/no-unsafe-member-access
+  82:19  error  Promise-returning function provided to attribute where a void return was expected   @typescript-eslint/no-misused-promises
+
+C:\Users\diwak\OneDrive\Desktop\Faattsoo\apps\web\src\components\customer-chart.tsx
+  30:17  error  Unsafe assignment of an `any` value                                                                                                                                 @typescript-eslint/no-unsafe-assignment
+  31:19  error  Unsafe argument of type `any` assigned to a parameter of type `SetStateAction<StatRecord[]>`                                                                        @typescript-eslint/no-unsafe-argument
+  31:24  error  Unsafe member access .data on an `any` value                                                                                                                        @typescript-eslint/no-unsafe-member-access
+  39:5   error  Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator  @typescript-eslint/no-floating-promises
+
+C:\Users\diwak\OneDrive\Desktop\Faattsoo\apps\web\src\components\daily-stats-form.tsx
+  20:34  error  'restaurantId' is defined but never used                                            @typescript-eslint/no-unused-vars
+  31:5   error  Unsafe assignment of an `any` value                                                 @typescript-eslint/no-unsafe-assignment
+  31:43  error  Unexpected any. Specify a different type                                            @typescript-eslint/no-explicit-any
+  40:33  error  Unexpected any. Specify a different type                                            @typescript-eslint/no-explicit-any
+  48:13  error  Unsafe assignment of an `any` value                                                 @typescript-eslint/no-unsafe-assignment
+  51:25  error  Unsafe argument of type `any` assigned to a parameter of type `string | undefined`  @typescript-eslint/no-unsafe-argument
+  51:32  error  Unsafe member access .error on an `any` value                                       @typescript-eslint/no-unsafe-member-access
+  58:19  error  Unexpected any. Specify a different type                                            @typescript-eslint/no-explicit-any
+  59:13  error  Unsafe argument of type `any` assigned to a parameter of type `string`              @typescript-eslint/no-unsafe-argument
+  59:17  error  Unsafe member access .message on an `any` value                                     @typescript-eslint/no-unsafe-member-access
+  65:20  error  Promise-returning function provided to attribute where a void return was expected   @typescript-eslint/no-misused-promises
+
+C:\Users\diwak\OneDrive\Desktop\Faattsoo\apps\web\src\components\prediction-block.tsx
+  33:17  error  Promise-returning function provided to attribute where a void return was expected  @typescript-eslint/no-misused-promises
+
+C:\Users\diwak\OneDrive\Desktop\Faattsoo\apps\web\src\hooks\use-prediction.ts
+  20:13  error  Unsafe assignment of an `any` value                                                            @typescript-eslint/no-unsafe-assignment
+  23:25  error  Unsafe argument of type `any` assigned to a parameter of type `string | undefined`             @typescript-eslint/no-unsafe-argument
+  23:30  error  Unsafe member access .error on an `any` value                                                  @typescript-eslint/no-unsafe-member-access
+  27:9   error  Unsafe assignment of an `any` value                                                            @typescript-eslint/no-unsafe-assignment
+  27:34  error  Unsafe member access .tomorrow_customers on an `any` value                                     @typescript-eslint/no-unsafe-member-access
+  28:9   error  Unsafe assignment of an `any` value                                                            @typescript-eslint/no-unsafe-assignment
+  28:25  error  Unsafe member access .peak_time on an `any` value                                              @typescript-eslint/no-unsafe-member-access
+  30:19  error  Unexpected any. Specify a different type                                                       @typescript-eslint/no-explicit-any
+  31:16  error  Unsafe argument of type `any` assigned to a parameter of type `SetStateAction<string | null>`  @typescript-eslint/no-unsafe-argument
+  31:20  error  Unsafe member access .message on an `any` value                                                @typescript-eslint/no-unsafe-member-access
+
+✖ 57 problems (57 errors, 0 warnings)
+
